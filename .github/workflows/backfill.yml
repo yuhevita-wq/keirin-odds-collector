@@ -1,0 +1,53 @@
+# 過去分の一括取得（手動実行）。
+# 前提: data/targets.csv がリポジトリに入っていること
+# （build_targets.py を、データ一式のある環境で実行して生成する）。
+# 取得結果は artifact として保存する。データ量が大きいため repo への直接コミットはしない。
+name: backfill-odds
+
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: "対象年（カンマ区切り。空 = 全年）"
+        required: false
+        default: "2025,2026"
+      retry:
+        description: "失敗分を再試行する"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch final-odds grids (resumable)
+        run: |
+          ARGS="--targets data/targets.csv --out-dir out/backfill"
+          if [ -n "${{ inputs.years }}" ]; then ARGS="$ARGS --years ${{ inputs.years }}"; fi
+          if [ "${{ inputs.retry }}" = "true" ]; then ARGS="$ARGS --retry"; fi
+          python src/fetch_bulk.py $ARGS
+      - name: Build odds_store dataset
+        run: >
+          python src/build_store.py --raw out/backfill/raw_odds.csv
+          --log out/backfill/fetch_log.json --store-dir out/odds_store
+      - name: Upload dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: odds-store-${{ inputs.years }}
+          path: out/odds_store/
+          retention-days: 90
+      - name: Upload fetch log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fetch-log-${{ inputs.years }}
+          path: out/backfill/
+          retention-days: 90

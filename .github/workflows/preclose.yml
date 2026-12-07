@@ -1,0 +1,56 @@
+# 締切前オッズ収集（定期実行の案）。
+# GitHub Actions の schedule は UTC 指定・最小間隔5分で、起動遅延もある。
+# そのため「5分ごとに起動し、スクリプト側が JST の現在時刻と窓を見て
+# 取るべきスナップショットだけ取る」設計にしてある。
+#
+# 注意（README も参照）:
+# - 5分間隔の常時実行は Actions の実行分数を大きく消費する（無料枠を超える場合がある）。
+#   本格運用では self-hosted runner か、対象時間帯だけに絞った cron 式を検討すること。
+# - schedule はベストエフォートで、数分〜十数分の遅延があり得る。T-5 窓の精度はその分落ちる。
+name: preclose-odds
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Restore state (previous run)
+        uses: actions/cache@v4
+        with:
+          path: work_preclose
+          key: preclose-work-${{ github.run_id }}
+          restore-keys: |
+            preclose-work-
+      - name: Collect due snapshots (JST windows are decided inside the script)
+        run: |
+          HOUR_JST=$(TZ=Asia/Tokyo date +%H)
+          if [ "$HOUR_JST" -ge 7 ]; then
+            python src/collect_preclose.py
+          else
+            echo "JST 07:00 前のためスキップ"
+          fi
+      - name: Pack finished days
+        run: |
+          YESTERDAY=$(TZ=Asia/Tokyo date -d "yesterday" +%F)
+          python src/pack_day.py "$YESTERDAY" || true
+      - name: Commit snapshots store
+        run: |
+          git config user.name "odds-collector"
+          git config user.email "odds-collector@localhost"
+          git add preclose_store/ || true
+          git diff --cached --quiet || git commit -m "preclose snapshots update"
+          git push || true
