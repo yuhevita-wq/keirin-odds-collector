@@ -1,0 +1,49 @@
+# 輪報（rinpo.net）アーカイブの過去分取得（手動実行・バッチ分割）。
+# 前提: src/fetch_rinpo_archive.py と src/rinpo.py がリポジトリに入っていること。
+# 対象は発行日ページ /YYYYMMDD/ と sim JSON。アーカイブ全範囲は
+# 2026-08-04 以降の 123 発行日（sitemap と /archive で一致を確認済み）。
+# 推奨の実行単位: 10 発行日/回（約700リクエスト、15〜20分）。
+# 全件なら 2026-08-04〜2026-12-08 を 10 日ずつ 13 回に分けて実行する。
+# 取得結果は artifact として保存する（HTML+sim+パース済みCSV+ログ）。
+name: rinpo-backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_date:
+        description: "開始日 YYYY-MM-DD（例: 2026-08-04）"
+        required: true
+        default: "2026-08-04"
+      to_date:
+        description: "終了日 YYYY-MM-DD（例: 2026-08-13）"
+        required: true
+        default: "2026-08-13"
+      refresh:
+        description: "取得済みの日も取り直す（直近分の結果追記用）"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  rinpo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch rinpo archive (resumable, 1.2s interval, stops on 429)
+        run: |
+          ARGS="--from ${{ inputs.from_date }} --to ${{ inputs.to_date }} --out-dir out/rinpo_archive"
+          if [ "${{ inputs.refresh }}" = "true" ]; then ARGS="$ARGS --refresh"; fi
+          python src/fetch_rinpo_archive.py $ARGS
+      - name: Upload archive batch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rinpo-archive-${{ inputs.from_date }}_${{ inputs.to_date }}
+          path: out/rinpo_archive/
+          retention-days: 90
