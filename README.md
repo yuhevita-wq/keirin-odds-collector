@@ -106,3 +106,27 @@ races = pd.read_csv("data/odds_store/races.csv")
 - 級班: S級とA級。ガールズ（L級）は除く。チャレンジ決勝は別区分として既定で対象外
   （`config.json` の `scope.include_challenge` で変更可）。
 - グレード: F1/F2/G3/G2/G1/GP の全て。
+
+## 輪報アーカイブ（rinpo.net）の取得
+
+輪報は締切前オッズを5分ごとに追跡して作るAI予想紙。発行済み号が
+日付別ページ（`https://rinpo.net/{YYYYMMDD}/`）に無料アーカイブされている。
+アーカイブの全範囲は 2026-08-04 以降（sitemap.xml と /archive で一致を確認。
+2026-12-08 時点で 123 発行日）。各号には全レース分の AI勝率・並び予想・
+買い目・結果が載る（対象の定義は Kドリームス分とは別で、級班・種別を問わず
+その日の全レース）。
+
+```bash
+# 発行日を日付範囲で取得（再開可能。429 で停止）
+python src/fetch_rinpo_archive.py --from 2026-08-04 --to 2026-08-13 \
+    --out-dir out/rinpo_archive
+```
+
+- GitHub では `.github/workflows/rinpo-backfill.yml` を手動実行する。
+  推奨単位は 10 発行日/回（約700リクエスト、15〜20分）。全件（123日）は
+  13 回に分ける。結果は artifact に保存される。
+- sim JSON（`/sim/{date}/{rid}.json`）の `mrank` は確定オッズの人気順と
+  完全一致することを第15段階で検証済み。**締切前の市場情報ではない**。
+  発走前に固定されるのは AI勝率（`wp`）と紙面の内容。
+- 号ページは当日中に追記される（開催追加・結果記入）。過去日の取得が前提で、
+  直近分を取り直す場合は `--refresh` を使う。
