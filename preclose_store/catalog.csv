@@ -1,3 +1,5 @@
 date,race_id,venue,race_no,race_type,class,grade,start_time,deadline,window,fetched_at_jst,minutes_before_start,odds_basis,n_combos,archive_file,member,sha256
 2026-12-08,5320261206030009,奈良競輪,9,Ａ級決勝,A,F2,23:30,23:25,morning_base,2026-12-08T07:43:52.164030+09:00,946.1,kdreams_pool_reference,210,2026-12-08.tar.gz,5320261206030009_morning_base.json,baee2d37cbb7fd974abd1e4db39cb462812d1fc3c425c839b3b2ba9f289d7e43
 2026-12-08,4320261206030009,岐阜競輪,9,Ａ級決勝,A,F2,23:20,23:15,morning_base,2026-12-08T07:43:53.427646+09:00,936.1,kdreams_pool_reference,210,2026-12-08.tar.gz,4320261206030009_morning_base.json,1f23d654303c5fce33418993339d4059d28fdfa8dbd138adac892eeba3df3104
+2026-12-09,8120261207030011,小倉競輪,11,Ａ級決勝,A,F1,20:01,19:56,morning_base,2026-12-09T13:21:46.196481+09:00,399.2,full_pool,210,2026-12-09.tar.gz,8120261207030011_morning_base.json,db072d8873296e7a67bfdfa8bbcb3211fb0b91395fba2b7c2c409ab4c1ba52a7
+2026-12-09,8120261207030012,小倉競輪,12,Ｓ級決勝,S,F1,20:30,20:25,morning_base,2026-12-09T13:21:47.512689+09:00,428.2,full_pool,210,2026-12-09.tar.gz,8120261207030012_morning_base.json,b09c719f21e3a4f5d8aa2b41fae98a983dd4d2757daf85f2c35b537435e7319d
